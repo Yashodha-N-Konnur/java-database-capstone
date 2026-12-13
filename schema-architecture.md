@@ -1,5 +1,6 @@
 ## Section 1: Architecture Summary
-This Spring Boot application uses both MVC and REST controllers. Thymeleaf templates are used for the Admin and Doctor dashboards, while REST APIs serve all other modules. The application interacts with two databases—MySQL (for patient, doctor, appointment, and admin data) and MongoDB (for prescriptions). All controllers route requests through a common service layer, which in turn delegates to the appropriate repositories. MySQL uses JPA entities while MongoDB uses document models.
+This app is built with Spring Boot and has two types of controllers. The Admin and Doctor dashboards are web pages made with Thymeleaf. All other parts use REST APIs, which send and receive data.
+The app has two databases. MySQL saves details of patients, doctors, appointments and admins. MongoDB saves prescriptions. Every controller sends the request to one shared service layer, where the main logic happens. The service layer then asks the right repository to get or save the data. MySQL data is handled as JPA entities, and MongoDB data is handled as documents.
 
 ## Section 2: Numbered Flow of Data and Control
 1. The user accesses the AdminDashboard or DoctorDashboard, or a REST module such as Appointments or PatientDashboard.
