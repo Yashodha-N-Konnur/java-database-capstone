@@ -1,5 +1,7 @@
 package com.project.back_end.services;
 
+import com.project.back_end.models.Doctor;
+import java.util.List;
 import com.project.back_end.models.Appointment;
 import com.project.back_end.repo.AppointmentRepository;
 import com.project.back_end.DTO.Login;
@@ -17,25 +19,28 @@ import java.util.Map;
 @org.springframework.stereotype.Service
 public class Service {
 
-          private final TokenService tokenService;
+              private final TokenService tokenService;
     private final AdminRepository adminRepository;
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final PatientService patientService;
     private final AppointmentRepository appointmentRepository;
+    private final DoctorService doctorService;
 
     public Service(TokenService tokenService,
                    AdminRepository adminRepository,
                    DoctorRepository doctorRepository,
                    PatientRepository patientRepository,
                    PatientService patientService,
-                   AppointmentRepository appointmentRepository) {
+                   AppointmentRepository appointmentRepository,
+                   DoctorService doctorService) {
         this.tokenService = tokenService;
         this.adminRepository = adminRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.patientService = patientService;
         this.appointmentRepository = appointmentRepository;
+        this.doctorService = doctorService;
     }
     
 
@@ -131,6 +136,45 @@ public class Service {
                 .isEmpty();
 
         return slotTaken ? 0 : 1;
+    }
+        // Picks the right DoctorService filter depending on which boxes were filled in
+    public ResponseEntity<Map<String, Object>> filterDoctor(String name, String time, String specialty) {
+        Map<String, Object> response = new HashMap<>();
+        try {
+            boolean hasName = hasText(name);
+            boolean hasTime = hasText(time);
+            boolean hasSpecialty = hasText(specialty);
+
+            List<Doctor> doctors;
+            if (hasName && hasSpecialty && hasTime) {
+                doctors = doctorService.filterDoctorsByNameSpecilityandTime(name, specialty, time);
+            } else if (hasName && hasTime) {
+                doctors = doctorService.filterDoctorByNameAndTime(name, time);
+            } else if (hasName && hasSpecialty) {
+                doctors = doctorService.filterDoctorByNameAndSpecility(name, specialty);
+            } else if (hasTime && hasSpecialty) {
+                doctors = doctorService.filterDoctorByTimeAndSpecility(specialty, time);
+            } else if (hasName) {
+                doctors = doctorService.findDoctorByName(name);
+            } else if (hasSpecialty) {
+                doctors = doctorService.filterDoctorBySpecility(specialty);
+            } else if (hasTime) {
+                doctors = doctorService.filterDoctorsByTime(time);
+            } else {
+                doctors = doctorService.getDoctors();
+            }
+
+            response.put("doctors", doctors);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            response.put("message", "Could not filter doctors");
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    // The front-end sends the word "null" when a filter box is empty
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank() && !"null".equalsIgnoreCase(value);
     }
     
 }
