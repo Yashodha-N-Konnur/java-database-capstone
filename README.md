@@ -41,7 +41,7 @@ See [`schema-architecture.md`](schema-architecture.md) for the design notes and 
  
 | Home | Admin dashboard | Doctor dashboard |
 | --- | --- | --- |
-| ![Home](https://drive.google.com/file/d/1MvJ03EnfelRjGcbcSdGJMMY0Ml3ll-Ac/view?usp=sharing) | ![Admin](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/Admin.png) | ![Doctor](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/Doctor.png) |
+| ![Home](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/Home.png) | ![Admin](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/Admin.png) | ![Doctor](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/Doctor.png) |
  
 | MySQL data | MongoDB data |
 | --- | --- |
