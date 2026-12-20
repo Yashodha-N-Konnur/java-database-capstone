@@ -5,6 +5,7 @@ const body = document.getElementById("apptBody");
 const dateInput = document.getElementById("apptDate");
 const nameInput = document.getElementById("patientSearch");
 const rxBox = document.getElementById("rxBox");
+const medRows = document.getElementById("medRows");
 let currentAppt = null;
 
 dateInput.value = new Date().toISOString().slice(0, 10);
@@ -44,10 +45,28 @@ async function loadAppointments() {
   }
 }
 
+// ----- medicine rows (one row per medicine, each with its own dosage) -----
+function addRow() {
+  const div = document.createElement("div");
+  div.innerHTML =
+    '<input class="medName" placeholder="Medicine" required> ' +
+    '<input class="medDose" placeholder="Dosage, e.g. 500mg twice a day" size="30" required>';
+  medRows.appendChild(div);
+}
+
+function resetRows() {
+  medRows.innerHTML = "";
+  addRow();
+}
+
+document.getElementById("addMed").addEventListener("click", addRow);
+resetRows();
+
 function openRx(appt) {
   currentAppt = appt;
   document.getElementById("rxPatient").value = appt.patientName ?? appt.patient?.name ?? "";
   document.getElementById("rxAppt").textContent = appt.id;
+  resetRows();
   rxBox.style.display = "block";
 }
 
@@ -57,8 +76,8 @@ document.getElementById("rxForm").addEventListener("submit", async (e) => {
   const payload = {
     patientName: f.patientName.value,
     appointmentId: currentAppt.id,
-    medication: f.medication.value,
-    dosage: f.dosage.value,
+    medication: [...document.querySelectorAll(".medName")].map((el) => el.value.trim()).join(" | "),
+    dosage: [...document.querySelectorAll(".medDose")].map((el) => el.value.trim()).join(" | "),
     doctorNotes: f.doctorNotes.value,
   };
   try {
@@ -71,6 +90,7 @@ document.getElementById("rxForm").addEventListener("submit", async (e) => {
     alert(data.message || (res.ok ? "Saved" : "Failed"));
     if (res.ok) {
       f.reset();
+      resetRows();
       rxBox.style.display = "none";
       loadAppointments();
     }

@@ -31,8 +31,8 @@ table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px so
     <h3>Prescription for appointment <span id="rxAppt"></span></h3>
     <form id="rxForm">
       <input id="rxPatient" name="patientName" placeholder="Patient name" required>
-      <input name="medication" placeholder="Medication" required>
-      <input name="dosage" placeholder="Dosage" required>
+     <div id="medRows"></div>
+    <button type="button" id="addMed">+ Add medicine</button>
       <input name="doctorNotes" placeholder="Notes" size="40">
       <button type="submit">Save</button>
       <button type="button" id="rxCancel" class="danger">Cancel</button>

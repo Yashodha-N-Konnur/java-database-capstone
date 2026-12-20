@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient - Smart Clinic</title>
+<style>
+:root{--g:#0f766e;--bg:#f4f7f8;--tx:#1f2937}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--g);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center}
+header a,header button{background:#fff;color:var(--g);padding:8px 12px;border-radius:6px;text-decoration:none;border:0;cursor:pointer;font-size:14px}
+main{max-width:900px;margin:24px auto;padding:0 16px}
+section{background:#fff;border-radius:10px;padding:18px;margin-bottom:20px;box-shadow:0 1px 4px #0001}
+input,select,button.p{padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;margin:4px 4px 4px 0}
+button.p{background:var(--g);color:#fff;border:0;cursor:pointer}
+table{width:100%;border-collapse:collapse}th,td{padding:8px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:14px}
+</style>
+</head>
+<body>
+<header><h2>Smart Clinic - Patient</h2><div><a href="/">Home</a> <button id="logoutBtn" style="display:none">Logout</button></div></header>
+<main>
+  <div id="authBox">
+    <section>
+      <h3>Sign up</h3>
+      <form id="signupForm">
+        <input name="name" placeholder="Name" required>
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password (min 6)" required>
+        <input name="phone" placeholder="Phone (10 digits)" required>
+        <input name="address" placeholder="Address" required>
+        <button class="p" type="submit">Sign up</button>
+      </form>
+    </section>
+    <section>
+      <h3>Login</h3>
+      <form id="loginForm">
+        <input name="email" type="email" placeholder="Email" required>
+        <input name="password" type="password" placeholder="Password" required>
+        <button class="p" type="submit">Login</button>
+      </form>
+    </section>
+  </div>
+
+  <div id="appBox" style="display:none">
+    <section>
+      <h3>Book an appointment</h3>
+      <form id="bookForm">
+        <select id="doctorSelect" required></select>
+        <input id="slotTime" type="datetime-local" required>
+        <button class="p" type="submit">Book</button>
+      </form>
+      <p id="slotHint" style="font-size:13px;color:#64748b"></p>
+    </section>
+    <section>
+      <h3>My appointments</h3>
+      <table>
+        <thead><tr><th>Doctor</th><th>Time</th><th>Status</th></tr></thead>
+        <tbody id="myAppts"></tbody>
+      </table>
+    </section>
+  </div>
+</main>
+
+<script type="module">
+import { patientSignup, patientLogin, getPatientData, getPatientAppointments } from "/js/services/patientServices.js";
+import { getDoctors } from "/js/services/doctorServices.js";
+import { API_BASE_URL } from "/js/config/config.js";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let token = localStorage.getItem("patientToken");
+let patient = null;
+let doctors = [];
+
+async function showApp() {
+  patient = await getPatientData(token);
+  if (!patient) { localStorage.removeItem("patientToken"); return; }
+  document.getElementById("authBox").style.display = "none";
+  document.getElementById("appBox").style.display = "block";
+  document.getElementById("logoutBtn").style.display = "inline-block";
+  doctors = await getDoctors();
+  document.getElementById("doctorSelect").innerHTML = doctors.map((d) =>
+    `<option value="${esc(d.id)}">Dr. ${esc(d.name)} - ${esc(d.specialty)}</option>`).join("");
+  showHint();
+  loadAppointments();
+}
+
+function showHint() {
+  const sel = document.getElementById("doctorSelect").value;
+  const d = doctors.find((x) => String(x.id) === String(sel));
+  document.getElementById("slotHint").textContent = d ? "Doctor's slots: " + (d.availableTimes || []).join(", ") : "";
+}
+document.getElementById("doctorSelect").addEventListener("change", showHint);
+
+async function loadAppointments() {
+  const list = await getPatientAppointments(patient.id, token, "patient");
+  const body = document.getElementById("myAppts");
+  if (!list || list.length === 0) { body.innerHTML = '<tr><td colspan="3">No appointments yet.</td></tr>'; return; }
+  body.innerHTML = list.map((a) => `<tr>
+    <td>${esc(a.doctorName ?? a.doctor?.name)}</td>
+    <td>${esc(a.appointmentTime)}</td>
+    <td>${a.status === 1 ? "Completed" : "Scheduled"}</td></tr>`).join("");
+}
+
+document.getElementById("signupForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const r = await patientSignup({ name: f.name.value, email: f.email.value, password: f.password.value, phone: f.phone.value, address: f.address.value });
+  alert(r.message || (r.success ? "Signed up. Now login." : "Sign up failed"));
+  if (r.success) f.reset();
+});
+
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  try {
+    const res = await patientLogin({ email: f.email.value, password: f.password.value });
+    if (!res.ok) { alert("Invalid credentials!"); return; }
+    const data = await res.json();
+    token = data.token;
+    localStorage.setItem("patientToken", token);
+    showApp();
+  } catch (err) { console.error(err); alert("Something went wrong."); }
+});
+
+document.getElementById("bookForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    doctor: { id: Number(document.getElementById("doctorSelect").value) },
+    patient: { id: patient.id },
+    appointmentTime: document.getElementById("slotTime").value + ":00",
+    status: 0,
+  };
+  try {
+    const res = await fetch(`${API_BASE_URL}/appointments/${token}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    let msg = "";
+    try { msg = (await res.json()).message; } catch (x) {}
+    alert(msg || (res.ok ? "Booked!" : "Could not book (status " + res.status + ")"));
+    if (res.ok) loadAppointments();
+  } catch (err) { console.error(err); alert("Something went wrong."); }
+});
+
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("patientToken");
+  location.reload();
+});
+
+if (token) showApp();
+</script>
+</body>
+</html>
