@@ -45,7 +45,7 @@ See [`schema-architecture.md`](schema-architecture.md) for the design notes and 
  
 | MySQL data | MongoDB data |
 | --- | --- |
-| ![MySQL](https://drive.google.com/file/d/1o8jFsS9lAm8BPp-0oo-MSMchf24a2BKH/view?usp=sharing) | ![MongoDB](https://drive.google.com/file/d/1T1A_m_yH1S75iFq081ireo5Y_hvHlJcV/view?usp=sharing) |
+| ![MySQL](https://github.com/Yashodha-N-Konnur/java-database-capstone/blob/main/screenshots/MySQL.png) | ![MongoDB](https://drive.google.com/file/d/1T1A_m_yH1S75iFq081ireo5Y_hvHlJcV/view?usp=sharing) |
  
 ## API overview
  
