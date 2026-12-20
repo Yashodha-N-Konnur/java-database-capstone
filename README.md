@@ -41,7 +41,7 @@ See [`schema-architecture.md`](schema-architecture.md) for the design notes and 
  
 | Home | Admin dashboard | Doctor dashboard |
 | --- | --- | --- |
-| ![Home](https://drive.google.com/file/d/1MvJ03EnfelRjGcbcSdGJMMY0Ml3ll-Ac/view?usp=sharing) | ![Admin](https://drive.google.com/file/d/1qDdvgXCqxPoghmzrzPWV6e-odxdgvoXG/view?usp=sharing) | ![Doctor](https://drive.google.com/file/d/1riYyw40Dbg1B3HjBfpbjj3kbuNaFMpva/view?usp=sharing) |
+| ![Home](https://drive.google.com/file/d/1MvJ03EnfelRjGcbcSdGJMMY0Ml3ll-Ac/view?usp=sharing) | ![Admin](https://drive.google.com/file/d/1qDdvgXCqxPoghmzrzPWV6e-odxdgvoXG/view?usp=sharing) | ![Doctor](http://localhost:8080/adminDashboard/eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc5Nzc4MDA3NiwiZXhwIjoxNzk4Mzg0ODc2fQ.UpM13jukkbKQqxK7ZirFW5u1K2d3D7RaA4S8WazBn-k) |
  
 | MySQL data | MongoDB data |
 | --- | --- |
