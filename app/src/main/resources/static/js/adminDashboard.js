@@ -1,72 +1,75 @@
-/*
-  This script handles the admin dashboard functionality for managing doctors:
-  - Loads all doctor cards
-  - Filters doctors by name, time, or specialty
-  - Adds a new doctor via modal form
+import { getDoctors, deleteDoctor, saveDoctor, filterDoctors } from "/js/services/doctorServices.js";
 
+const token = localStorage.getItem("token") || window.location.pathname.split("/").pop();
+const list = document.getElementById("doctorList");
 
-  Attach a click listener to the "Add Doctor" button
-  When clicked, it opens a modal form using openModal('addDoctor')
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
+function render(doctors) {
+  if (!doctors || doctors.length === 0) {
+    list.innerHTML = '<p class="empty">No doctors found.</p>';
+    return;
+  }
+  list.innerHTML = doctors.map((d) => `
+    <div class="card">
+      <h3>Dr. ${esc(d.name)}</h3>
+      <p><b>Specialty:</b> ${esc(d.specialty)}</p>
+      <p><b>Email:</b> ${esc(d.email)}</p>
+      <p><b>Phone:</b> ${esc(d.phone)}</p>
+      <p><b>Times:</b> ${esc((d.availableTimes || []).join(", "))}</p>
+      <button class="danger" data-id="${esc(d.id)}">Delete</button>
+    </div>`).join("");
+  list.querySelectorAll("button[data-id]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      if (!confirm("Delete this doctor and their appointments?")) return;
+      const result = await deleteDoctor(btn.dataset.id, token);
+      alert(result.message || (result.success ? "Deleted" : "Failed"));
+      if (result.success) load();
+    })
+  );
+}
 
-  When the DOM is fully loaded:
-    - Call loadDoctorCards() to fetch and display all doctors
+async function load() {
+  render(await getDoctors());
+}
 
+async function applyFilter() {
+  const name = document.getElementById("searchName").value.trim();
+  const time = document.getElementById("filterTime").value;
+  const specialty = document.getElementById("filterSpecialty").value.trim();
+  const data = await filterDoctors(name, time, specialty);
+  render(data.doctors);
+}
 
-  Function: loadDoctorCards
-  Purpose: Fetch all doctors and display them as cards
+document.getElementById("searchName").addEventListener("input", applyFilter);
+document.getElementById("filterTime").addEventListener("change", applyFilter);
+document.getElementById("filterSpecialty").addEventListener("input", applyFilter);
 
-    Call getDoctors() from the service layer
-    Clear the current content area
-    For each doctor returned:
-    - Create a doctor card using createDoctorCard()
-    - Append it to the content div
+document.getElementById("addDoctorForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const doctor = {
+    name: f.name.value.trim(),
+    email: f.email.value.trim(),
+    password: f.password.value,
+    phone: f.phone.value.trim(),
+    specialty: f.specialty.value.trim(),
+    availableTimes: f.times.value.split(",").map((t) => t.trim()).filter(Boolean),
+  };
+  const result = await saveDoctor(doctor, token);
+  alert(result.message || (result.success ? "Doctor added" : "Could not add doctor"));
+  if (result.success) {
+    f.reset();
+    load();
+  }
+});
 
-    Handle any fetch errors by logging them
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userRole");
+  window.location.href = "/";
+});
 
-
-  Attach 'input' and 'change' event listeners to the search bar and filter dropdowns
-  On any input change, call filterDoctorsOnChange()
-
-
-  Function: filterDoctorsOnChange
-  Purpose: Filter doctors based on name, available time, and specialty
-
-    Read values from the search bar and filters
-    Normalize empty values to null
-    Call filterDoctors(name, time, specialty) from the service
-
-    If doctors are found:
-    - Render them using createDoctorCard()
-    If no doctors match the filter:
-    - Show a message: "No doctors found with the given filters."
-
-    Catch and display any errors with an alert
-
-
-  Function: renderDoctorCards
-  Purpose: A helper function to render a list of doctors passed to it
-
-    Clear the content area
-    Loop through the doctors and append each card to the content area
-
-
-  Function: adminAddDoctor
-  Purpose: Collect form data and add a new doctor to the system
-
-    Collect input values from the modal form
-    - Includes name, email, phone, password, specialty, and available times
-
-    Retrieve the authentication token from localStorage
-    - If no token is found, show an alert and stop execution
-
-    Build a doctor object with the form values
-
-    Call saveDoctor(doctor, token) from the service
-
-    If save is successful:
-    - Show a success message
-    - Close the modal and reload the page
-
-    If saving fails, show an error message
-*/
+load();

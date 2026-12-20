@@ -1,104 +1,112 @@
-<!-- index.html -->
-<!-- 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Clinic</title>
+<style>
+:root{--g:#0f766e;--bg:#f4f7f8;--tx:#1f2937}
+*{box-sizing:border-box}body{margin:0;font-family:Segoe UI,Arial,sans-serif;background:var(--bg);color:var(--tx)}
+header{background:var(--g);color:#fff;padding:14px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+main{max-width:1000px;margin:24px auto;padding:0 16px}
+section{background:#fff;border-radius:10px;padding:18px;margin-bottom:20px;box-shadow:0 1px 4px #0001}
+input,select,button{padding:8px 10px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px;margin:4px 4px 4px 0}
+button{background:var(--g);color:#fff;border:0;cursor:pointer}
+header button{background:#fff;color:var(--g)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{border:1px solid #e2e8f0;border-radius:8px;padding:12px}.card h3{margin:0 0 6px}.card p{margin:3px 0;font-size:14px}
+#modal{display:none;position:fixed;inset:0;background:#0007;align-items:center;justify-content:center}
+#modal .box{background:#fff;padding:22px;border-radius:10px;min-width:300px}
+#modal input{display:block;width:100%}
+</style>
+</head>
+<body>
+<header>
+  <h2>Smart Clinic</h2>
+  <div>
+    <button id="adminLogin">Admin Login</button>
+    <button id="doctorLogin">Doctor Login</button>
+  </div>
+</header>
+<main>
+  <section>
+    <h3>Find a doctor</h3>
+    <input id="searchName" placeholder="Search by name">
+    <select id="filterTime"><option value="">Any time</option><option value="AM">AM</option><option value="PM">PM</option></select>
+    <input id="filterSpecialty" placeholder="Specialty">
+    <div id="doctorList" class="grid"></div>
+  </section>
+</main>
 
-Step-by-Step Explanation of `index.html`.
-This file allows users to select a role (Admin, Patient, Doctor) 
-and triggers modal-based login functionality.
+<div id="modal">
+  <div class="box">
+    <h3 id="modalTitle"></h3>
+    <input id="username" placeholder="Username" style="display:none">
+    <input id="email" type="email" placeholder="Email" style="display:none">
+    <input id="password" type="password" placeholder="Password">
+    <button id="modalSubmit">Login</button>
+    <button id="modalCancel" style="background:#64748b">Cancel</button>
+  </div>
+</div>
 
-1. Label the File
+<script type="module">
+import { getDoctors, filterDoctors } from "/js/services/doctorServices.js";
+import { API_BASE_URL } from "/js/config/config.js";
 
-   * Add a comment at the very top to identify the file as `index.html`. This helps developers stay organized.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const list = document.getElementById("doctorList");
 
-2. Declare Document Type
+function render(doctors) {
+  if (!doctors || doctors.length === 0) { list.innerHTML = "<p>No doctors found.</p>"; return; }
+  list.innerHTML = doctors.map((d) => `
+    <div class="card"><h3>Dr. ${esc(d.name)}</h3>
+    <p><b>Specialty:</b> ${esc(d.specialty)}</p>
+    <p><b>Times:</b> ${esc((d.availableTimes || []).join(", "))}</p></div>`).join("");
+}
+async function applyFilter() {
+  const data = await filterDoctors(
+    document.getElementById("searchName").value.trim(),
+    document.getElementById("filterTime").value,
+    document.getElementById("filterSpecialty").value.trim());
+  render(data.doctors);
+}
+["searchName", "filterSpecialty"].forEach((id) => document.getElementById(id).addEventListener("input", applyFilter));
+document.getElementById("filterTime").addEventListener("change", applyFilter);
+getDoctors().then(render);
 
-   * Use the declaration for HTML5 so browsers know how to render the page correctly.
+// ----- login modal -----
+let role = "";
+const modal = document.getElementById("modal");
+function openModal(r) {
+  role = r;
+  document.getElementById("modalTitle").textContent = r === "admin" ? "Admin Login" : "Doctor Login";
+  document.getElementById("username").style.display = r === "admin" ? "block" : "none";
+  document.getElementById("email").style.display = r === "doctor" ? "block" : "none";
+  modal.style.display = "flex";
+}
+document.getElementById("adminLogin").addEventListener("click", () => openModal("admin"));
+document.getElementById("doctorLogin").addEventListener("click", () => openModal("doctor"));
+document.getElementById("modalCancel").addEventListener("click", () => (modal.style.display = "none"));
 
-3. Start the HTML Document
-
-   * Begin the HTML structure and set the document language to English to improve accessibility and SEO `lang="en"`.
-
-4. Head Section (Metadata and Resources)
-
-   * Open the `<head>` section which contains settings and links that don’t show up visually.
-
-5. Set Character Encoding
-
-   * Specify UTF-8 encoding to support most global characters and symbols.
-
-6. Set the Page Title
-
-   * Give the page a name (e.g., "Select Role") that appears on the browser tab.
-
-7. Add a Favicon
-
-   * Link to an icon (like a logo) that will appear in the browser tab from the address `href="../assets/images/logo/Logo.png"`
-
-8. Link Stylesheets
-
-   * Add a page-specific stylesheet for layout and design.
-   * Also include a global stylesheet for shared site-wide styles.
-
-   HINT:
-      `<link rel="stylesheet" href="../assets/css/index.css">`
-      `<link rel="stylesheet" href="../assets/css/style.css">`
-
-9. Add JavaScript Files with `defer`
-
-   * Link utility and rendering JavaScript files (e.g., `util.js`, `render.js`).
-   * Include scripts for rendering components like header and footer.
-   * Use the `defer` attribute so they load after the HTML is parsed.
-
-   HINT:
-      `<script src="../js/util.js" defer></script>`
-      `<script src="../js/render.js" defer></script>`
-      `<script src="../js/components/header.js" defer></script>`
-      `<script src="../js/components/footer.js" defer></script>`
-      
-10. Close the Head and Open the Body
-
-    * Wrap up metadata and begin the visible page content.
-
-11. Create a Container
-
-    * Add a main container to hold all page elements and apply layout constraints.
-
-12. Use a Wrapper for Structure
-
-    * Inside the container, add a wrapper to group header, main, and footer sections logically.
-
-13. Insert a Header Placeholder
-
-    * Add a `div` that will be dynamically filled by JavaScript with the site’s header.
-
-14. Define the Main Section
-
-    * Use a semantic `<main>` tag to hold the central content of the page.
-
-15. Add a Heading for Role Selection
-
-    * Display a heading like “Select Your Role” to instruct users.
-
-16. Add Buttons for Roles
-
-    * Create buttons for each role: Admin, Patient, and Doctor.
-    * Assign unique identifiers or `onclick` handlers to them as needed.
-
-17. Insert a Footer Placeholder
-
-    * Add a `div` that will be dynamically filled by JavaScript with the site’s footer.
-
-18. Create a Modal Structure
-
-    * Add a modal overlay for popups (like login forms).
-    * Include a close button and an inner container for dynamic content.
-
-19. Load Page-Specific Logic Module
-
-    * Use a `<script type="module">` tag to load the role selection logic (e.g., `index.js`).
-    * Ensure it’s deferred so it doesn’t block HTML rendering.
-
-20. Close the Body and HTML Tags
-
-    * Properly close all opened tags to complete the document structure.
-
- -->
+document.getElementById("modalSubmit").addEventListener("click", async () => {
+  const password = document.getElementById("password").value;
+  const isAdmin = role === "admin";
+  const url = isAdmin ? `${API_BASE_URL}/admin` : `${API_BASE_URL}/doctor/login`;
+  const body = isAdmin
+    ? { username: document.getElementById("username").value, password }
+    : { email: document.getElementById("email").value, password };
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) { alert("Invalid credentials!"); return; }
+    const data = await res.json();
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("userRole", role);
+    window.location.href = (isAdmin ? "/adminDashboard/" : "/doctorDashboard/") + data.token;
+  } catch (e) {
+    console.error(e);
+    alert("Something went wrong. Please try again.");
+  }
+});
+</script>
+</body>
+</html>

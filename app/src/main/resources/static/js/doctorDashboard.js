@@ -1,54 +1,92 @@
-/*
-  Import getAllAppointments to fetch appointments from the backend
-  Import createPatientRow to generate a table row for each patient appointment
+import { API_BASE_URL } from "/js/config/config.js";
 
+const token = localStorage.getItem("token") || window.location.pathname.split("/").pop();
+const body = document.getElementById("apptBody");
+const dateInput = document.getElementById("apptDate");
+const nameInput = document.getElementById("patientSearch");
+const rxBox = document.getElementById("rxBox");
+let currentAppt = null;
 
-  Get the table body where patient rows will be added
-  Initialize selectedDate with today's date in 'YYYY-MM-DD' format
-  Get the saved token from localStorage (used for authenticated API calls)
-  Initialize patientName to null (used for filtering by name)
+dateInput.value = new Date().toISOString().slice(0, 10);
 
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
-  Add an 'input' event listener to the search bar
-  On each keystroke:
-    - Trim and check the input value
-    - If not empty, use it as the patientName for filtering
-    - Else, reset patientName to "null" (as expected by backend)
-    - Reload the appointments list with the updated filter
+async function loadAppointments() {
+  const name = nameInput.value.trim() || "null";
+  try {
+    const res = await fetch(`${API_BASE_URL}/appointments/${dateInput.value}/${encodeURIComponent(name)}/${token}`);
+    if (!res.ok) {
+      body.innerHTML = '<tr><td colspan="5">Could not load appointments (login again?).</td></tr>';
+      return;
+    }
+    const data = await res.json();
+    const list = data.appointments || [];
+    if (list.length === 0) {
+      body.innerHTML = '<tr><td colspan="5">No appointments for this day.</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map((a, i) => `
+      <tr>
+        <td>${esc(a.patientName ?? a.patient?.name)}</td>
+        <td>${esc(a.patientPhone ?? a.patient?.phone)}</td>
+        <td>${esc(a.patientEmail ?? a.patient?.email)}</td>
+        <td>${esc(a.appointmentTimeOnly ?? a.appointmentTime)}</td>
+        <td><button data-i="${i}">Prescription</button></td>
+      </tr>`).join("");
+    body.querySelectorAll("button[data-i]").forEach((btn) =>
+      btn.addEventListener("click", () => openRx(list[btn.dataset.i]))
+    );
+  } catch (err) {
+    console.error(err);
+    body.innerHTML = '<tr><td colspan="5">Something went wrong.</td></tr>';
+  }
+}
 
+function openRx(appt) {
+  currentAppt = appt;
+  document.getElementById("rxPatient").value = appt.patientName ?? appt.patient?.name ?? "";
+  document.getElementById("rxAppt").textContent = appt.id;
+  rxBox.style.display = "block";
+}
 
-  Add a click listener to the "Today" button
-  When clicked:
-    - Set selectedDate to today's date
-    - Update the date picker UI to match
-    - Reload the appointments for today
+document.getElementById("rxForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  const payload = {
+    patientName: f.patientName.value,
+    appointmentId: currentAppt.id,
+    medication: f.medication.value,
+    dosage: f.dosage.value,
+    doctorNotes: f.doctorNotes.value,
+  };
+  try {
+    const res = await fetch(`${API_BASE_URL}/prescription/${token}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    alert(data.message || (res.ok ? "Saved" : "Failed"));
+    if (res.ok) {
+      f.reset();
+      rxBox.style.display = "none";
+      loadAppointments();
+    }
+  } catch (err) {
+    console.error(err);
+    alert("Something went wrong.");
+  }
+});
 
+document.getElementById("rxCancel").addEventListener("click", () => (rxBox.style.display = "none"));
+dateInput.addEventListener("change", loadAppointments);
+nameInput.addEventListener("input", loadAppointments);
+document.getElementById("logoutBtn").addEventListener("click", () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("userRole");
+  window.location.href = "/";
+});
 
-  Add a change event listener to the date picker
-  When the date changes:
-    - Update selectedDate with the new value
-    - Reload the appointments for that specific date
-
-
-  Function: loadAppointments
-  Purpose: Fetch and display appointments based on selected date and optional patient name
-
-  Step 1: Call getAllAppointments with selectedDate, patientName, and token
-  Step 2: Clear the table body content before rendering new rows
-
-  Step 3: If no appointments are returned:
-    - Display a message row: "No Appointments found for today."
-
-  Step 4: If appointments exist:
-    - Loop through each appointment and construct a 'patient' object with id, name, phone, and email
-    - Call createPatientRow to generate a table row for the appointment
-    - Append each row to the table body
-
-  Step 5: Catch and handle any errors during fetch:
-    - Show a message row: "Error loading appointments. Try again later."
-
-
-  When the page is fully loaded (DOMContentLoaded):
-    - Call renderContent() (assumes it sets up the UI layout)
-    - Call loadAppointments() to display today's appointments by default
-*/
+loadAppointments();
